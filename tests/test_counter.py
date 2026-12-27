@@ -8,14 +8,58 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge
 
+async def start_and_reset(dut):
+    """Start the clock, hold reset for 2 cycles, then release it."""
+    Clock(dut.clk, 10, unit="ns").start()   
+    dut.rst.value = 1                        
+    dut.en.value = 0                         
+    await ClockCycles(dut.clk, 2)
+    dut.rst.value = 0
 
 @cocotb.test()
 async def test_reset_clears(dut):
-    Clock(dut.clk, 10, unit="ns").start()   
-
-    dut.rst.value = 1                        
+    await start_and_reset(dut)                        
     dut.en.value = 1                         
     await ClockCycles(dut.clk, 3)            
-
+    dut.rst.value = 1   
+    await ClockCycles(dut.clk, 1) 
     await FallingEdge(dut.clk)               
     assert dut.q.value == 0, f"After reset, q is not 0: {dut.q.value}"
+
+
+#test_counts_up	리셋 후 en=1, N클럭 뒤 q == N인지
+@cocotb.test()
+async def test_counts_up(dut):
+    await start_and_reset(dut) 
+    dut.en.value = 1
+    await ClockCycles(dut.clk, 5)            
+    await FallingEdge(dut.clk)               
+    assert dut.q.value == 5, f"After reset and 5 clk, q is {dut.q.value}"
+
+
+#몇 번 센 뒤 en=0, 몇 클럭 지나도 값이 그대로인지
+@cocotb.test()
+async def test_holds_when_disabled(dut):
+    await start_and_reset(dut) 
+    dut.en.value = 1
+    await ClockCycles(dut.clk, 3)  
+    await FallingEdge(dut.clk) 
+    v = int(dut.q.value)
+    dut.en.value = 0
+    await ClockCycles(dut.clk, 5)            
+    await FallingEdge(dut.clk)   
+    assert dut.q.value == v, f"expected {v}, got {int(dut.q.value)}"
+
+
+#255 다음이 0인지
+@cocotb.test()
+async def test_wraps_at_255(dut):
+    await start_and_reset(dut) 
+    dut.en.value = 1
+    await ClockCycles(dut.clk, 255)   
+    await FallingEdge(dut.clk)                 
+    assert dut.q.value == 255, f"expected 255, got {int(dut.q.value)}"
+    await ClockCycles(dut.clk, 1)
+    await FallingEdge(dut.clk)   
+    assert dut.q.value == 0, f"expected 0, got {int(dut.q.value)}"
+    
