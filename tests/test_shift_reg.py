@@ -7,6 +7,7 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge
+import random
 
 async def start_and_reset(dut):
     """Start the clock, hold reset for 2 cycles, then release it."""
@@ -45,3 +46,18 @@ async def test_hold(dut):
     await FallingEdge(dut.clk)  
     assert dut.q.value == v, f"expected {v:08b}, got {int(dut.q.value):08b}"
 
+
+
+@cocotb.test()
+async def test_random_bits(dut):
+    """Shift in 100 random bits; q matches a Python model every cycle."""
+    await start_and_reset(dut)
+    dut.en.value = 1
+    model = 0
+    for n in range(100):
+        bit = random.getrandbits(1)          # random 0 or 1
+        dut.din.value = bit
+        await ClockCycles(dut.clk, 1)        # the register takes the bit here
+        model = ((model << 1) | bit) & 0xFF  # update the model the same way
+        await FallingEdge(dut.clk)           # safe point to read
+        assert dut.q.value == model, f"cycle {n}: expected {model:08b}, got {int(dut.q.value):08b}"

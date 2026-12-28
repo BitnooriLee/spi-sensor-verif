@@ -3,6 +3,6 @@ always @(posedge clk) begin
     if (rst)
         q <= 0;
     else if (en)
-        q<= {q[6:0],din};
+        q<= {q[6:0], din}; 
 end
 endmodule
