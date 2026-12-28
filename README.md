@@ -11,16 +11,26 @@ An SPI temperature-sensor controller in Verilog, verified with a cocotb (Python)
 ## Progress
 | Block | RTL | Tests |
 |---|---|---|
-| 8-bit counter | done | 4 tests passing (reset, count, hold, wrap) |
-| 8-bit shift register | done | 2 tests passing (shift-in, hold) |
+| 8-bit counter | done | 5 tests passing (reset, count, hold, wrap, synchronous reset) |
+| 8-bit shift register | done | 5 tests passing (shift-in, hold, 100 random bits vs. a Python model, reset priority, synchronous reset) |
+
 ## Quick start
 Requires Icarus Verilog, Python 3, and cocotb.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install cocotb pytest
-make -C tests
+make -C tests                 # counter (default)
+make -C tests DUT=shift_reg   # shift register
 ```
+
+Run every block:
+
+```bash
+for d in counter shift_reg; do make -C tests DUT=$d; done
+```
+
+Waveforms: add `WAVES=1`; the file is written to `tests/sim_build/<block>/`.
 
 ## Layout
 ```
