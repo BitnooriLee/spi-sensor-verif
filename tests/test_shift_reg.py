@@ -1,0 +1,47 @@
+# Spec for the design under test (to be written in rtl/shift_reg.v):
+#   module shift_reg(input clk, input rst, input en, input din, output reg [7:0] q);
+#   - rst=1: q becomes 0 on the next rising edge (synchronous, priority over en)
+#   - en=1: on each rising edge, shift q left by one and put din into bit 0
+#   - en=0: q holds
+
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import ClockCycles, FallingEdge
+
+async def start_and_reset(dut):
+    """Start the clock, hold reset for 2 cycles, then release it."""
+    Clock(dut.clk, 10, unit="ns").start()   
+    dut.rst.value = 1                        
+    dut.en.value = 0 
+    dut.din.value = 0                        
+    await ClockCycles(dut.clk, 2)
+    dut.rst.value = 0
+
+
+@cocotb.test()
+async def test_add_bit(dut):
+    await start_and_reset(dut)
+    pattern = 0b10110001 
+    dut.en.value = 1
+    for i in range(7,-1,-1):
+        dut.din.value = (pattern >> i) & 1
+        await ClockCycles(dut.clk, 1)
+    await FallingEdge(dut.clk)
+    assert dut.q.value == pattern, f"expected {pattern:08b}, got {int(dut.q.value):08b}"
+
+
+
+@cocotb.test()
+async def test_hold(dut):
+    await start_and_reset(dut) 
+    dut.en.value = 1
+    dut.din.value = 1
+    await ClockCycles(dut.clk, 3)  
+    await FallingEdge(dut.clk) 
+    v = int(dut.q.value)
+    dut.en.value = 0
+    dut.din.value = 0
+    await ClockCycles(dut.clk, 2) 
+    await FallingEdge(dut.clk)  
+    assert dut.q.value == v, f"expected {v:08b}, got {int(dut.q.value):08b}"
+

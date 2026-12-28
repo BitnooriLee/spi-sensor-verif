@@ -12,7 +12,7 @@ An SPI temperature-sensor controller in Verilog, verified with a cocotb (Python)
 | Block | RTL | Tests |
 |---|---|---|
 | 8-bit counter | done | 4 tests passing (reset, count, hold, wrap) |
-
+| 8-bit shift register | done | 2 tests passing (shift-in, hold) |
 ## Quick start
 Requires Icarus Verilog, Python 3, and cocotb.
 
