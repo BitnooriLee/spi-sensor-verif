@@ -1,4 +1,4 @@
-#module clk_div #(parameter HALF = 2) (input clk, input rst, output reg clk_out);
+#module clk_div #(parameter HALF = 4) (input clk, input rst, output reg clk_out);
 #- rst=1: clk_out = 0 and the internal count = 0 on the next rising edge (synchronous)
 #- after reset, clk_out toggles every HALF rising edges of clk
 #  (HALF cycles low, HALF cycles high, repeat; period = 2*HALF cycles, 50% duty)

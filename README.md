@@ -13,8 +13,9 @@ An SPI temperature-sensor controller in Verilog, verified with a cocotb (Python)
 |---|---|---|
 | 8-bit counter | done | 5 tests passing (reset, count, hold, wrap, synchronous reset) |
 | 8-bit shift register | done | 5 tests passing (shift-in, hold, 100 random bits vs. a Python model, reset priority, synchronous reset) |
-| Clock divider (HALF=2) | done | 2 tests passing (pattern vs. a Python model, reset) |
+| Clock divider (HALF=4) | done | 2 tests passing (pattern vs. a Python model, reset) |
 | Edge detector | done | 3 tests passing (reset, single pulse, reset during a rising edge) |
+| Traffic-light FSM | done | 4 tests passing (reset, full cycle, hold, recovery from the unused state) |
 
 ## Quick start
 Requires Icarus Verilog, Python 3, and cocotb.
@@ -29,7 +30,7 @@ make -C tests DUT=shift_reg   # shift register
 Run every block:
 
 ```bash
-for d in counter shift_reg clk_div edge_det; do make -C tests DUT=$d; done
+for d in counter shift_reg clk_div edge_det traffic_fsm; do make -C tests DUT=$d; done
 ```
 
 Waveforms: add `WAVES=1`; the file is written to `tests/sim_build/<block>/`.
