@@ -16,7 +16,7 @@ async def start_and_reset(dut):
     await ClockCycles(dut.clk, 2)
     dut.rst.value = 0
 
-HALF = 2 
+HALF = 4 
 @cocotb.test()
 async def test_pattern(dut):
     await start_and_reset(dut)
@@ -33,7 +33,7 @@ async def test_pattern(dut):
 @cocotb.test()
 async def test_reset_low(dut):
     await start_and_reset(dut)                        
-    await ClockCycles(dut.clk, 3)  
+    await ClockCycles(dut.clk, HALF)  
     await FallingEdge(dut.clk)      
     assert dut.clk_out.value == 1, f"clk_out is not 1!"     
     dut.rst.value = 1   
