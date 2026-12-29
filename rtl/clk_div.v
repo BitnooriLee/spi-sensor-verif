@@ -1,4 +1,4 @@
-module clk_div #(parameter HALF = 2)(input clk, input rst, output reg clk_out);
+module clk_div #(parameter HALF = 4)(input clk, input rst, output reg clk_out);
 reg [7:0] count;
 always @(posedge clk) begin
     if (rst) begin
