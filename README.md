@@ -16,6 +16,8 @@ An SPI temperature-sensor controller in Verilog, verified with a cocotb (Python)
 | Clock divider (HALF=4) | done | 2 tests passing (pattern vs. a Python model, reset) |
 | Edge detector | done | 3 tests passing (reset, single pulse, reset during a rising edge) |
 | Traffic-light FSM | done | 4 tests passing (reset, full cycle, hold, recovery from the unused state) |
+| SPI controller | in progress | 1 test passing (one 16-bit read against a Python sensor model) |
+
 
 ## Quick start
 Requires Icarus Verilog, Python 3, and cocotb.

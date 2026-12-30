@@ -1,0 +1,58 @@
+# module spi_ctrl #(parameter HALF = 2) (
+#     input clk, input rst,
+#     input start,             // 1-cycle pulse: begin one read
+#     output reg busy,         // 1 while a read is in progress
+#     output reg done,         // 1-cycle pulse when data is valid
+#     output reg [15:0] data,  // last complete reading
+#     output reg cs_n,         // chip select, active low
+#     output reg sclk,         // SPI clock, idle low (mode 0)
+#     input miso);
+#
+# - rst=1: cs_n=1, sclk=0, busy=0, done=0, data=0 (synchronous)
+# - idle + start=1: cs_n goes low, busy goes high
+# - while busy: sclk toggles every HALF clk cycles, starting low
+#   (so cs_n is low for HALF cycles before the first sclk rise)
+# - on each sclk rising edge: shift miso into an internal register, MSB first
+# - after 16 rising edges: cs_n goes high, data <= the 16 bits,
+#   done=1 for one clk cycle, busy goes low, back to idle
+# - start is ignored while busy
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
+
+
+async def start_and_reset(dut):
+    """Start the clock, hold reset for 2 cycles, then release it."""
+    Clock(dut.clk, 10, unit="ns").start()   
+    dut.rst.value = 1
+    dut.start.value = 0   
+    dut.miso.value = 0                                        
+    await ClockCycles(dut.clk, 2)
+    dut.rst.value = 0
+
+async def sensor_model(dut, value):
+    """Act as the sensor for one read: drive value on miso, MSB first."""
+    await FallingEdge(dut.cs_n)        # wait until the controller selects us
+    for i in range(15,-1,-1):               # bit 15 down to bit 0
+        dut.miso.value = (value >> i) & 1         # bit i of value
+        await FallingEdge(dut.sclk)    # controller read it on the rise; next bit on the fall
+
+
+@cocotb.test()
+async def test_read_one(dut):
+    await start_and_reset(dut)
+    cocotb.start_soon(sensor_model(dut, 400))
+    await FallingEdge(dut.clk) 
+    dut.start.value = 1
+    await ClockCycles(dut.clk, 1)
+    await FallingEdge(dut.clk) 
+    dut.start.value = 0
+    for _ in range(200):
+        await FallingEdge(dut.clk)
+        if dut.done.value == 1:
+            break
+    assert dut.done.value == 1, "done never came within 200 cycles"
+    assert int(dut.data.value) == 400, f"expected 400, but {dut.data.value} "
+
+
+
