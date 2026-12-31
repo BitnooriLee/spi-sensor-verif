@@ -67,3 +67,15 @@ async def test_read_five(dut):
     for v in values:
         got = await read_once(dut, v)
         assert got == v, f"expected {v:#06x}, got {got:#06x}"
+
+
+@cocotb.test()
+async def test_end_of_read(dut):
+    await start_and_reset(dut)
+    await read_once(dut, 0xAAAA)
+    assert dut.sclk.value == 0
+    assert dut.cs_n.value == 1 
+    assert dut.busy.value == 0
+    await ClockCycles(dut.clk, 1)
+    await FallingEdge(dut.clk) 
+    assert int(dut.done.value) == 0, "done should last exactly one cycle"
