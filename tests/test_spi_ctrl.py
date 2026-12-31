@@ -40,17 +40,21 @@ async def sensor_model(dut, value):
 async def read_once(dut, value):
     """Run one read with the sensor model driving value; return data as int."""
     cocotb.start_soon(sensor_model(dut, value))
-    await FallingEdge(dut.clk) 
-    dut.start.value = 1
-    await ClockCycles(dut.clk, 1)
-    await FallingEdge(dut.clk) 
-    dut.start.value = 0
+    await pulse_start(dut)
     for _ in range(200):
         await FallingEdge(dut.clk)
         if dut.done.value == 1:
             break
     assert dut.done.value == 1, "done never came within 200 cycles"
     return int(dut.data.value)
+
+async def pulse_start(dut):
+    """Drive a 1-cycle start pulse."""
+    await FallingEdge(dut.clk) 
+    dut.start.value = 1
+    await ClockCycles(dut.clk, 1)
+    await FallingEdge(dut.clk) 
+    dut.start.value = 0
 
 @cocotb.test()
 async def test_read_one(dut):
@@ -79,3 +83,24 @@ async def test_end_of_read(dut):
     await ClockCycles(dut.clk, 1)
     await FallingEdge(dut.clk) 
     assert int(dut.done.value) == 0, "done should last exactly one cycle"
+
+
+@cocotb.test()
+async def test_start_ignored_while_busy(dut):
+    await start_and_reset(dut)
+    cocotb.start_soon(sensor_model(dut, 0x8001))
+    await pulse_start(dut)
+    await ClockCycles(dut.clk, 20)
+    await FallingEdge(dut.clk) 
+    assert dut.busy.value == 1, "precondition: the read should still be in progress after 20 cycles"
+    await pulse_start(dut)
+    for _ in range(200):
+        await FallingEdge(dut.clk)
+        if dut.done.value == 1:
+            break
+    assert dut.done.value == 1, "done never came within 200 cycles"
+    assert int(dut.data.value) == 0x8001, f"expected 0x8001, got {int(dut.data.value):#06x}"
+    for _ in range(20):
+        await ClockCycles(dut.clk, 1)
+        await FallingEdge(dut.clk)
+        assert dut.cs_n.value == 1, "Second read should not be started"
