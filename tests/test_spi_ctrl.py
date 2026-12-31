@@ -37,11 +37,9 @@ async def sensor_model(dut, value):
         dut.miso.value = (value >> i) & 1         # bit i of value
         await FallingEdge(dut.sclk)    # controller read it on the rise; next bit on the fall
 
-
-@cocotb.test()
-async def test_read_one(dut):
-    await start_and_reset(dut)
-    cocotb.start_soon(sensor_model(dut, 400))
+async def read_once(dut, value):
+    """Run one read with the sensor model driving value; return data as int."""
+    cocotb.start_soon(sensor_model(dut, value))
     await FallingEdge(dut.clk) 
     dut.start.value = 1
     await ClockCycles(dut.clk, 1)
@@ -52,7 +50,20 @@ async def test_read_one(dut):
         if dut.done.value == 1:
             break
     assert dut.done.value == 1, "done never came within 200 cycles"
-    assert int(dut.data.value) == 400, f"expected 400, but {dut.data.value} "
+    return int(dut.data.value)
+
+@cocotb.test()
+async def test_read_one(dut):
+    await start_and_reset(dut)
+    got = await read_once(dut, 400)
+    assert got == 400, f"expected 0x0190, got {got:#06x}"
 
 
+values = [400, 0x0000, 0xFFFF, 0xAAAA, 0x8001]
 
+@cocotb.test()
+async def test_read_five(dut):
+    await start_and_reset(dut)
+    for v in values:
+        got = await read_once(dut, v)
+        assert got == v, f"expected {v:#06x}, got {got:#06x}"
