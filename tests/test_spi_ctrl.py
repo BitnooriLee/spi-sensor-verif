@@ -73,9 +73,9 @@ async def test_read_five(dut):
 async def test_end_of_read(dut):
     await start_and_reset(dut)
     await read_once(dut, 0xAAAA)
-    assert dut.sclk.value == 0
-    assert dut.cs_n.value == 1 
-    assert dut.busy.value == 0
+    assert dut.sclk.value == 0, "sclk should be idle low when done"
+    assert dut.cs_n.value == 1,  "cs_n should be high when done"
+    assert dut.busy.value == 0, "busy should be low when done"
     await ClockCycles(dut.clk, 1)
     await FallingEdge(dut.clk) 
     assert int(dut.done.value) == 0, "done should last exactly one cycle"
