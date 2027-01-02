@@ -1,11 +1,13 @@
 # module spi_ctrl #(parameter HALF = 2) (
 #     input clk, input rst,
 #     input start,             // 1-cycle pulse: begin one read
+#     input [15:0] limit,      // alarm threshold, same units as data
 #     output reg busy,         // 1 while a read is in progress
 #     output reg done,         // 1-cycle pulse when data is valid
 #     output reg [15:0] data,  // last complete reading
 #     output reg cs_n,         // chip select, active low
 #     output reg sclk,         // SPI clock, idle low (mode 0)
+#     output reg alarm,        // 1 while the last reading is above limit
 #     input miso);
 #
 # - rst=1: cs_n=1, sclk=0, busy=0, done=0, data=0 (synchronous)
@@ -16,6 +18,10 @@
 # - after 16 rising edges: cs_n goes high, data <= the 16 bits,
 #   done=1 for one clk cycle, busy goes low, back to idle
 # - start is ignored while busy
+# - rst=1: alarm=0
+# - when a read finishes (same edge as done): alarm <= (reading > limit)
+# - alarm holds its value until the next read finishes
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer
@@ -26,7 +32,8 @@ async def start_and_reset(dut):
     Clock(dut.clk, 10, unit="ns").start()   
     dut.rst.value = 1
     dut.start.value = 0   
-    dut.miso.value = 0                                        
+    dut.miso.value = 0
+    dut.limit.value = 0xFFFF                                        
     await ClockCycles(dut.clk, 2)
     dut.rst.value = 0
 
@@ -104,3 +111,13 @@ async def test_start_ignored_while_busy(dut):
         await ClockCycles(dut.clk, 1)
         await FallingEdge(dut.clk)
         assert dut.cs_n.value == 1, "Second read should not be started"
+
+cases = [(400, 0), (1200, 0), (1201, 1), (400, 0), (0xFFFF, 1)]
+
+@cocotb.test()
+async def test_alarm(dut):
+    await start_and_reset(dut)
+    dut.limit.value = 1200
+    for v, expect in cases:
+        await read_once(dut, v)
+        assert int(dut.alarm.value) == expect, f"value {v:#06x}: expected alarm {expect}, got {int(dut.alarm.value)}"

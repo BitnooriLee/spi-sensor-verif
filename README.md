@@ -2,7 +2,7 @@
 
 An SPI temperature-sensor controller in Verilog, verified with a cocotb (Python) testbench.
 
-> **Status: work in progress.** Currently building the basic blocks (counter, shift register, clock divider, FSM, edge detector) before the SPI controller.
+> **Status: work in progress.** The basic blocks are done; the SPI controller reads 16-bit values from a Python sensor model and raises an over-temperature alarm. Next: waveform walk-through, then the verification plan.
 
 ## Planned scope
 - **Design:** start/done handshake, SPI clock generation, 16-bit receive, over-temperature alarm
@@ -16,7 +16,7 @@ An SPI temperature-sensor controller in Verilog, verified with a cocotb (Python)
 | Clock divider (HALF=4) | done | 2 tests passing (pattern vs. a Python model, reset) |
 | Edge detector | done | 3 tests passing (reset, single pulse, reset during a rising edge) |
 | Traffic-light FSM | done | 4 tests passing (reset, full cycle, hold, recovery from the unused state) |
-| SPI controller | in progress | 4 tests passing (one read; five back-to-back reads incl. 0x0000, 0xFFFF, 0xAAAA, 0x8001; end of read: sclk idle low, cs_n high, one-cycle done; start ignored while busy) |
+| SPI controller | in progress | 5 tests passing (one read; five back-to-back reads incl. 0x0000, 0xFFFF, 0xAAAA, 0x8001; end of read; start ignored while busy; over-temperature alarm with boundary values) |
 
 ## Quick start
 Requires Icarus Verilog, Python 3, and cocotb.

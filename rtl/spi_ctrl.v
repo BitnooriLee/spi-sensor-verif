@@ -1,11 +1,13 @@
 module spi_ctrl #(parameter HALF = 2) (
     input clk, input rst,
-    input start,            
+    input start,
+    input [15:0] limit,            
     output reg busy,  
     output reg done,         
     output reg [15:0] data,  
     output reg cs_n,         
     output reg sclk,
+    output reg alarm,
     input miso);
 
 reg [7:0]  count;
@@ -20,6 +22,7 @@ always @(posedge clk) begin
         data <= 0;
         cs_n <= 1;
         sclk <= 0;
+        alarm <= 0;
     end
     else if (!busy) begin             
         if (start) begin
@@ -43,6 +46,7 @@ always @(posedge clk) begin
                     cs_n <= 1;
                     busy <= 0;
                     data <= shreg;
+                    alarm <= (shreg > limit);
                     done <= 1;
                 end
             end
